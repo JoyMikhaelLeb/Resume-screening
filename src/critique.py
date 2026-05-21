@@ -65,6 +65,7 @@ def critique_and_maybe_revise(
     response = client.messages.create(
         model=model,
         max_tokens=2048,
+        temperature=0,
         system=CRITIQUE_SYSTEM_PROMPT,
         tools=[tool],
         tool_choice={"type": "tool", "name": CRITIQUE_TOOL_NAME},

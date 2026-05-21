@@ -46,6 +46,7 @@ def extract_candidate(
     response = client.messages.create(
         model=model,
         max_tokens=4096,
+        temperature=0,
         system=EXTRACTION_SYSTEM_PROMPT,
         tools=[tool],
         # Forcing this exact tool removes the "should I call a tool?" branch.

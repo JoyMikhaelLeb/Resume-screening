@@ -92,3 +92,22 @@ class ProcessingError(BaseModel):
     source_file: str
     stage: Literal["parse", "extract", "score"]
     message: str
+
+class DeepDiveReport(BaseModel):
+    """A deeper qualitative analysis of a top candidate, produced after initial scoring."""
+
+    candidate_name: str
+    pros: list[str] = Field(
+        description="Strengths directly relevant to the role.",
+    )
+    cons: list[str] = Field(
+        description="Gaps, risks, or red flags that warrant further investigation.",
+    )
+    suggested_interview_questions: list[str] = Field(
+        min_length=3,
+        max_length=5,
+        description="Targeted questions to probe gaps or validate standout claims.",
+    )
+    hiring_manager_summary: str = Field(
+        description="One-paragraph synthesis for the hiring manager: fit, risks, and recommendation.",
+    )

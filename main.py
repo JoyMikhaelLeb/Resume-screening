@@ -10,7 +10,9 @@ Optional quality knob (opt-in so students don't burn their API budget):
 """
 
 import argparse
+from html import parser
 import os
+from pyexpat import model
 import sys
 
 from dotenv import load_dotenv
@@ -21,9 +23,11 @@ load_dotenv()
 from src.critique import critique_and_maybe_revise
 from src.extractor import DEFAULT_MODEL, extract_candidate
 from src.models import ProcessingError, ScoredCandidate
+
 from src.pdf_parser import parse_pdf
 from src.reporter import write_json, write_markdown
 from src.scorer import score_candidate
+from src.deep_dive import deep_dive_candidate
 
 Result = ScoredCandidate | ProcessingError
 
@@ -78,6 +82,9 @@ def run(
     output_dir: str,
     model: str,
     self_critique: bool,
+    deep_dive: bool,
+    top_n: int,
+
 ) -> int:
     with open(jd_path, "r") as f:
         jd = f.read()
@@ -122,6 +129,19 @@ def run(
         results.append(result)
 
     os.makedirs(output_dir, exist_ok=True)
+
+    deep_dives = []
+    if deep_dive:
+        from src.deep_dive import deep_dive_candidate
+        shortlist = sorted(
+            [r for r in results if isinstance(r, ScoredCandidate)],
+            key=lambda r: r.overall_fit.score,
+            reverse=True,
+        )[:top_n]
+        for candidate in shortlist:
+            print(f"  Deep dive: {candidate.profile.name}...")
+            deep_dives.append(deep_dive_candidate(client, candidate, jd, model))
+
     write_json(results, os.path.join(output_dir, "results.json"))
     write_markdown(results, os.path.join(output_dir, "report.md"), jd_path)
 
@@ -162,6 +182,8 @@ def main() -> int:
         action="store_true",
         help="Add a second-pass LLM call that reviews and may revise scores.",
     )
+    parser.add_argument("--deep-dive", action="store_true")
+    parser.add_argument("--top-n", type=int, default=3) 
     args = parser.parse_args()
 
     if not os.getenv("ANTHROPIC_API_KEY"):
@@ -177,12 +199,14 @@ def main() -> int:
         return 1
 
     return run(
-        args.jd,
-        args.resumes,
-        args.output,
-        args.model,
-        args.self_critique,
-    )
+    args.jd,
+    args.resumes,
+    args.output,
+    args.model,
+    args.self_critique,
+    args.deep_dive,   # missing
+    args.top_n,       # missing
+)
 
 
 if __name__ == "__main__":
